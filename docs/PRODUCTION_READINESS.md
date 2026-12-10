@@ -1,6 +1,6 @@
 # Production Readiness Assessment: PyInferenceManager
 
-**Repository:** /Users/georgimullassery/Desktop/Projects/PyInferenceManager
+**Repository:** https://github.com/Mullassery/PyInferenceManager
 **Assessment Date:** 2026-10-27T06:21:16Z
 **Assessment Type:** Read-only audit (no source code modifications)
 

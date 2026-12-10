@@ -1,7 +1,7 @@
 # Security Vulnerability Audit - PyInferenceManager
 
 **Audit Date:** 2026-10-27
-**Repository:** /Users/georgimullassery/Desktop/Projects/PyInferenceManager
+**Repository:** https://github.com/Mullassery/PyInferenceManager
 **Total Findings:** 1
 
 ## Summary

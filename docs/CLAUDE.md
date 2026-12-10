@@ -41,7 +41,7 @@ rustup toolchain install stable
 pip install maturin
 
 # Navigate to project
-cd /Users/georgimullassery/pyinferencemanager
+cd PyInferenceManager
 ```
 
 ### Running Tests

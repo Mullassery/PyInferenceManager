@@ -40,11 +40,11 @@ dependencies = []
 # in this package ever imported it) and has been removed.
 
 [project.urls]
-Homepage = "https://github.com/Mullassery/pyinferencemanager"
-Documentation = "https://github.com/Mullassery/pyinferencemanager/blob/main/README.md"
-Repository = "https://github.com/Mullassery/pyinferencemanager.git"
-Issues = "https://github.com/Mullassery/pyinferencemanager/issues"
-Changelog = "https://github.com/Mullassery/pyinferencemanager/releases"
+Homepage = "https://github.com/Mullassery/PyInferenceManager"
+Documentation = "https://github.com/Mullassery/PyInferenceManager/blob/main/README.md"
+Repository = "https://github.com/Mullassery/PyInferenceManager.git"
+Issues = "https://github.com/Mullassery/PyInferenceManager/issues"
+Changelog = "https://github.com/Mullassery/PyInferenceManager/releases"
 
 [project.optional-dependencies]
 litellm = ["litellm>=1.50"]
