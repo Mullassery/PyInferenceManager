@@ -351,6 +351,7 @@ PyInferenceManager is one of ten tools in the [LLM Tooling & Intelligence](https
 **Does not own** (and who does)
 
 - Prices and token counts: [PyTokenCalc](https://github.com/Mullassery/PyTokenCalc)
+- PII detection and redaction: [PyPrivacyCore](https://github.com/Mullassery/PyPrivacyCore)
 - Serving self-hosted models: [PyStreamAI](https://github.com/Mullassery/PyStreamAI)
 - Spend reports and attribution: [OpenAnchor](https://github.com/Mullassery/OpenAnchor)
 - Deciding consent: [PyConsent](https://github.com/Mullassery/PyConsent)
@@ -377,8 +378,8 @@ Where this repo's code still overlaps another tool's job, the owner's version is
 
 - `PrivacyLevel::High` already forces a local engine. Today the caller sets it.
 - The semantic cache stores model output (`result`) as plain text until its TTL expires. There is no PII redaction and no way to find or delete one person's entries.
-- Planned: a consent gate that maps a [PyConsent](https://github.com/Mullassery/PyConsent) decision for a model provider onto `PrivacyLevel` (allow → normal, restrict → redact or run locally, deny → refuse); PII redaction before a prompt leaves for a cloud provider; and a [PyDSR](https://github.com/Mullassery/PyDSR) connector for the cache.
-- The family's privacy plumbing is planned to use [PyConsent](https://github.com/Mullassery/PyConsent) (consent decisions), [PyPrivacyCore](https://github.com/Mullassery/PyPrivacyCore) (records of processing, retention, DPIA screening) and [PyDSR](https://github.com/Mullassery/PyDSR) (access and erasure requests), shared with the MarTech tools.
+- Planned: a consent gate that maps a [PyConsent](https://github.com/Mullassery/PyConsent) decision for a model provider onto `PrivacyLevel` (allow → normal, restrict → redact or run locally, deny → refuse); PII redaction with [PyPrivacyCore](https://github.com/Mullassery/PyPrivacyCore) before a prompt leaves for a cloud provider; and a [PyDSR](https://github.com/Mullassery/PyDSR) connector for the cache.
+- The family's privacy plumbing is planned to use [PyConsent](https://github.com/Mullassery/PyConsent) (consent decisions), [PyPrivacyCore](https://github.com/Mullassery/PyPrivacyCore) (PII detection and redaction, records of processing, retention, DPIA screening) and [PyDSR](https://github.com/Mullassery/PyDSR) (access and erasure requests), shared with the MarTech tools.
 
 [Browse all projects →](https://github.com/Mullassery)
 
