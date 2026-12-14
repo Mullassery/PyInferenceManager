@@ -322,17 +322,65 @@ See [CONTRIBUTING.md](CONTRIBUTING.md) for dev setup and PR expectations, and
 [CODE_OF_CONDUCT.md](CODE_OF_CONDUCT.md) for community standards. Rust tests run with
 `cargo test --workspace`; Python tests with `pytest tests/`.
 
-## Related projects
+## Part of LLM Tooling & Intelligence
 
-Other tools from the same family, for adjacent parts of the LLM/AI stack:
+PyInferenceManager is one of ten tools in the [LLM Tooling & Intelligence](https://github.com/Mullassery#llm-tooling--intelligence) family. Each tool runs on its own and owns one job. Shared contracts between them are being added; this section says plainly which connections exist today and which are planned.
 
-- [PyTokenCalc](../PyTokenCalc) — count tokens and estimate LLM costs across 20+ providers before you send a request.
-- [OpenAnchor](../OpenAnchor) — token intelligence middleware for multi-provider LLM usage: 6D attribution, pattern detection, recommendations, OTEL export.
-- [PyVectorHound](../PyVectorHound) — diagnostic engine for RAG retrieval failures: component-level analysis, root cause detection, and optimization recommendations.
-- [PyStreamMCP](../PyStreamMCP) — intelligence layer for AI agents: query planning, context discovery, and cost optimization.
-- [PyStreamAI](../PyStreamAI) — ML deployment toolkit: canary/A-B routing, cost tracking, request scheduling, hot model reload, and ONNX Runtime inference.
+| Layer | Repo | Owns |
+|---|---|---|
+| Core infrastructure | [PyTokenCalc](https://github.com/Mullassery/PyTokenCalc) | Token counts, the price list, usage reconciliation |
+|  | **PyInferenceManager** (this repo) | Routing model calls across hosted and local providers |
+|  | [OpenAnchor](https://github.com/Mullassery/OpenAnchor) | Attributing token usage and cost inside your app |
+|  | [PyStreamAI](https://github.com/Mullassery/PyStreamAI) | Serving and deploying your own models |
+| Context engineering | [PyContextFold](https://github.com/Mullassery/PyContextFold) | Folding content to fit a token budget, with loss labels |
+|  | [PyStreamMCP](https://github.com/Mullassery/PyStreamMCP) | Query planning and source discovery for agents |
+|  | [PyStreamPDF](https://github.com/Mullassery/PyStreamPDF) | Turning PDFs into token-budgeted chunks |
+| RAG intelligence | [PyVectorHound](https://github.com/Mullassery/PyVectorHound) | Why retrieval is weak |
+| Agent observability | [PyAgentHound](https://github.com/Mullassery/PyAgentHound) | Why an agent run failed |
+| Applied AI | [PyInterviewBot](https://github.com/Mullassery/PyInterviewBot) | Voice AI interviews on local models |
 
-[Browse all projects →](../Mullassery-profile)
+### What this repo owns
+
+**Owns**
+
+- Choosing which provider and model serve a call (complexity, privacy and cost routing)
+- Retries, fallback and per-call budget caps
+- The response (semantic) cache
+- Applying a consent decision to a call: run normally, run locally, or refuse
+
+**Does not own** (and who does)
+
+- Prices and token counts: [PyTokenCalc](https://github.com/Mullassery/PyTokenCalc)
+- Serving self-hosted models: [PyStreamAI](https://github.com/Mullassery/PyStreamAI)
+- Spend reports and attribution: [OpenAnchor](https://github.com/Mullassery/OpenAnchor)
+- Deciding consent: [PyConsent](https://github.com/Mullassery/PyConsent)
+
+**Overlaps still in the code** (to be handed to the owner)
+
+- Its own `cost_per_1k_*` prices in config: to load from [PyTokenCalc](https://github.com/Mullassery/PyTokenCalc), with config as an override
+
+Where this repo's code still overlaps another tool's job, the owner's version is the reference and this repo will delegate to it.
+
+### Works with today
+
+- [PyContextFold](https://github.com/Mullassery/PyContextFold) has an optional benchmark adapter (`pycontextfold[inference]`).
+- No other family member is called or imported today.
+
+### Planned family integrations
+
+- Emit one `llm-usage.v1` record per call for [OpenAnchor](https://github.com/Mullassery/OpenAnchor) (attribution), [PyAgentHound](https://github.com/Mullassery/PyAgentHound) (cost per trace) and [PyTokenCalc](https://github.com/Mullassery/PyTokenCalc) (`reconcile`).
+- Emit the standard OpenTelemetry GenAI attributes (`gen_ai.*`), which [PyAgentHound](https://github.com/Mullassery/PyAgentHound) already ingests.
+- Load model prices from [PyTokenCalc](https://github.com/Mullassery/PyTokenCalc) instead of `cost_per_1k_*` config values.
+- Own the family's semantic cache, so [OpenAnchor](https://github.com/Mullassery/OpenAnchor) and [PyStreamAI](https://github.com/Mullassery/PyStreamAI) stop running their own.
+
+### Privacy, PII and consent
+
+- `PrivacyLevel::High` already forces a local engine. Today the caller sets it.
+- The semantic cache stores model output (`result`) as plain text until its TTL expires. There is no PII redaction and no way to find or delete one person's entries.
+- Planned: a consent gate that maps a [PyConsent](https://github.com/Mullassery/PyConsent) decision for a model provider onto `PrivacyLevel` (allow → normal, restrict → redact or run locally, deny → refuse); PII redaction before a prompt leaves for a cloud provider; and a [PyDSR](https://github.com/Mullassery/PyDSR) connector for the cache.
+- The family's privacy plumbing is planned to use [PyConsent](https://github.com/Mullassery/PyConsent) (consent decisions), [PyPrivacyCore](https://github.com/Mullassery/PyPrivacyCore) (records of processing, retention, DPIA screening) and [PyDSR](https://github.com/Mullassery/PyDSR) (access and erasure requests), shared with the MarTech tools.
+
+[Browse all projects →](https://github.com/Mullassery)
 
 ## License
 
