@@ -2,10 +2,19 @@
 
 **A multi-provider LLM inference orchestrator with cost/latency-aware routing, real retry + budget guardrails, and local-first execution.**
 
-[![License: Apache 2.0](https://img.shields.io/badge/License-Apache%202.0-blue.svg)](LICENSE)
-[![PyPI](https://img.shields.io/pypi/v/pyinferencemanager)](https://pypi.org/project/pyinferencemanager/)
-[![Python 3.10+](https://img.shields.io/badge/Python-3.10%2B-blue)](https://www.python.org)
-[![Tests](https://img.shields.io/github/actions/workflow/status/Mullassery/PyInferenceManager/tests.yml?label=tests)](../PyInferenceManager/actions)
+<!-- badges:start -->
+[![PyPI Version](https://img.shields.io/pypi/v/pyinferencemanager?logo=pypi&logoColor=white)](https://pypi.org/project/pyinferencemanager/)
+[![PyPI Downloads](https://img.shields.io/pypi/dm/pyinferencemanager?label=downloads%2Fmonth&logo=pypi&logoColor=white)](https://pypistats.org/packages/pyinferencemanager)
+[![Python Versions](https://img.shields.io/pypi/pyversions/pyinferencemanager?logo=python&logoColor=white)](https://pypi.org/project/pyinferencemanager/)
+[![License](https://img.shields.io/github/license/Mullassery/PyInferenceManager)](https://github.com/Mullassery/PyInferenceManager/blob/main/LICENSE)
+
+[![CI](https://github.com/Mullassery/PyInferenceManager/actions/workflows/tests.yml/badge.svg?branch=main)](https://github.com/Mullassery/PyInferenceManager/actions/workflows/tests.yml)
+
+[![GitHub Stars](https://img.shields.io/github/stars/Mullassery/PyInferenceManager?style=social)](https://github.com/Mullassery/PyInferenceManager/stargazers)
+[![GitHub Forks](https://img.shields.io/github/forks/Mullassery/PyInferenceManager?style=social)](https://github.com/Mullassery/PyInferenceManager/forks)
+[![Last Commit](https://img.shields.io/github/last-commit/Mullassery/PyInferenceManager)](https://github.com/Mullassery/PyInferenceManager/commits/main)
+[![Open Issues](https://img.shields.io/github/issues/Mullassery/PyInferenceManager)](https://github.com/Mullassery/PyInferenceManager/issues)
+<!-- badges:end -->
 
 ## What it is
 
