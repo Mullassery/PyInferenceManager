@@ -102,7 +102,7 @@ impl SqliteCacheStore {
                 "SELECT id, key_hash, task_kind, result, tokens_saved, hit_count,
                 created_at, expires_at, freshness_score
                 FROM cache_entries
-                WHERE key_hash = ? AND task_kind = ? AND expires_at > datetime('now')
+                WHERE key_hash = ? AND task_kind = ? AND julianday(expires_at) > julianday('now')
                 ORDER BY freshness_score DESC
                 LIMIT 1",
             )
@@ -141,7 +141,7 @@ impl SqliteCacheStore {
 
         let rows_deleted = conn
             .execute(
-                "DELETE FROM cache_entries WHERE expires_at < datetime('now')",
+                "DELETE FROM cache_entries WHERE julianday(expires_at) < julianday('now')",
                 [],
             )
             .map_err(|e| crate::Error::CacheError(format!("Eviction failed: {}", e)))?;

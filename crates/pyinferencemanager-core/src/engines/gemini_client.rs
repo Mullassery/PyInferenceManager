@@ -4,6 +4,9 @@ use serde::{Deserialize, Serialize};
 pub struct GeminiResponse {
     pub text: String,
     pub tokens_used: u32,
+    /// Prompt (input) tokens the provider billed; 0 when it did not report them.
+    #[serde(default)]
+    pub input_tokens: u32,
     pub finish_reason: String,
 }
 
@@ -130,9 +133,16 @@ impl GeminiClient {
             .unwrap_or("unknown")
             .to_string();
 
+        let input_tokens = json
+            .get("usageMetadata")
+            .and_then(|u| u.get("promptTokenCount"))
+            .and_then(|t| t.as_u64())
+            .unwrap_or(0) as u32;
+
         Ok(GeminiResponse {
             text: text.to_string(),
             tokens_used,
+            input_tokens,
             finish_reason,
         })
     }
@@ -160,6 +170,7 @@ mod tests {
         let resp = GeminiResponse {
             text: "Hello".to_string(),
             tokens_used: 12,
+            input_tokens: 0,
             finish_reason: "STOP".to_string(),
         };
 

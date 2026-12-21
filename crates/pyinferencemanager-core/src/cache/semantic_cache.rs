@@ -29,9 +29,9 @@ impl SemanticCache {
         &self,
         description: &str,
         task_kind: &str,
-        _content: &[u8],
+        content: &[u8],
     ) -> Result<Option<CacheHit>> {
-        let key_hash = EmbeddingKey::hash_task(description, task_kind);
+        let key_hash = EmbeddingKey::derive_key(description, task_kind, content);
 
         if let Some(entry) = self.store.lookup(&key_hash, task_kind)? {
             if entry.freshness_score >= self.similarity_threshold {
@@ -47,9 +47,9 @@ impl SemanticCache {
         description: &str,
         task_kind: &str,
         result: String,
-        _content: &[u8],
+        content: &[u8],
     ) -> Result<()> {
-        let key_hash = EmbeddingKey::hash_task(description, task_kind);
+        let key_hash = EmbeddingKey::derive_key(description, task_kind, content);
 
         let entry = CacheEntry::new(
             Uuid::new_v4().to_string(),

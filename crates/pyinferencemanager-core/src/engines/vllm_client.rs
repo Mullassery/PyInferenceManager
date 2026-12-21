@@ -42,6 +42,8 @@ pub struct ModelsResponse {
 pub struct CompletionResult {
     pub text: String,
     pub tokens_used: u32,
+    /// Prompt tokens reported by the server (0 if not reported).
+    pub input_tokens: u32,
     pub finish_reason: String,
 }
 
@@ -178,11 +180,17 @@ impl VLlmClient {
             .next()
             .ok_or_else(|| crate::Error::VLlmError("Missing completion choice".to_string()))?;
 
-        let tokens_used = parsed.usage.map(|u| u.completion_tokens).unwrap_or(0);
+        let tokens_used = parsed
+            .usage
+            .as_ref()
+            .map(|u| u.completion_tokens)
+            .unwrap_or(0);
+        let input_tokens = parsed.usage.as_ref().map(|u| u.prompt_tokens).unwrap_or(0);
 
         Ok(CompletionResult {
             text: choice.text,
             tokens_used,
+            input_tokens,
             finish_reason: choice
                 .finish_reason
                 .unwrap_or_else(|| "unknown".to_string()),

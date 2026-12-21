@@ -24,6 +24,7 @@ impl RuntimeBackend for OllamaBackend {
         Ok(InferenceResult {
             output: response.response,
             tokens_used: response.eval_count,
+            input_tokens: response.prompt_eval_count,
             latency_ms,
         })
     }

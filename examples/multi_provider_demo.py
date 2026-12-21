@@ -105,5 +105,5 @@ if __name__ == "__main__":
     print("  4. plan() estimates cost/latency without spending anything")
     print("\nNote: if ANTHROPIC_API_KEY/OPENAI_API_KEY/GEMINI_API_KEY aren't set, or")
     print("Ollama isn't running locally, run() still returns a result — check")
-    print("result.output for a '[... inference unavailable ...]' message rather than")
-    print("real model output in that case.")
+    print("result.succeeded (False) and result.error for the reason; result.output")
+    print("is empty in that case.")

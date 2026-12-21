@@ -119,8 +119,13 @@ cloud provider, falling back to local only for very low-complexity tasks. `priva
 on any call always forces local execution regardless of mode.
 
 If the selected backend is unreachable or unauthenticated, `run()` doesn't raise — it
-returns a result whose `output` says so (e.g. `"[cloud inference unavailable: ...]"`), so a
-single bad provider doesn't crash your pipeline.
+returns a result with `succeeded == False` and the reason in `error` (e.g.
+`"cloud inference unavailable: ..."`), and an empty `output`, so a single bad provider
+doesn't crash your pipeline and an error message is never mistaken for an answer.
+
+Successful answers are cached for `cache_ttl_seconds`, keyed on the task and the full
+content of every attachment; a repeated request is answered from the cache without
+calling a model. Failed runs are never cached.
 
 ## Usage
 
@@ -131,7 +136,8 @@ orchestrator = Orchestrator(mode="local_first")
 
 # Execute a task — real inference against Ollama or a cloud provider.
 result = orchestrator.run(task="...", file=None, message=None, privacy="low")
-# result.output, .total_tokens, .total_cost_usd, .total_latency_ms, .engines_used, .cache_hits
+# result.output, .succeeded, .error, .total_tokens, .total_cost_usd, .total_latency_ms,
+# .engines_used, .cache_hits
 
 # Execute several prompts concurrently (at most max_concurrency in flight).
 # Results come back in the same order as the prompts. Backend failures still
@@ -170,7 +176,10 @@ plan = orchestrator.plan("Summarize this document")
 orchestrator.provider_ranking()      # [(provider_key, health_score), ...]
 orchestrator.provider_performance()  # {provider_key: {success_rate, avg_latency_ms, ...}}
 
-# Cost guardrails, enforced on every real cloud call.
+# Cost guardrails, enforced on every real cloud call. Each call first reserves its
+# worst-case cost (prompt + max output tokens, at input and output prices), so
+# concurrent calls cannot together overshoot the limit; the actual cost is charged
+# when the call returns.
 orchestrator.configure_budget(max_cost_usd=10.0, max_requests=1000,
                                alert_threshold_percent=80.0, enforce_hard_limit=True)
 orchestrator.budget_status()
