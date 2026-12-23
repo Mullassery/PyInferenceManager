@@ -81,6 +81,22 @@ backends are real and tested; the three stub backends and the pre-existing lint/
 below are honest gaps. See [`docs/internal/ROADMAP_HONEST.md`](docs/internal/ROADMAP_HONEST.md) for the full, unhedged
 status. Changes are tracked in [CHANGELOG.md](CHANGELOG.md).
 
+## What is tested
+
+**Well**: automated tests run the real code, including failures, against the real database or service it needs. **Partly**: only some paths are tested, or a local stand-in replaces the outside service. **No**: no automated test runs it. Try anything not marked **Well** with your own setup before you rely on it.
+
+| Area | Tested | How | Not tested |
+|---|---|---|---|
+| Several prompts at once with `run_concurrent()` | **Well** | Requests seen overlapping at a local server, up to the limit | `acomplete()` calls on one `Orchestrator` run one after another |
+| Requests to Anthropic, OpenAI, Gemini, OpenRouter | **Partly** | 350 Rust tests with local stand-ins | The real services |
+| Ollama | **Partly** | One test, when Ollama is running | Models one by one |
+| Retries and the circuit breaker | **Partly** | With a local stand-in | `run()` does not try another provider when the first one fails: you get an error text in `output`. The LiteLLM path does have fallbacks |
+| Spending limit and cost | **Partly** | With a local stand-in | Input tokens are not counted, so real costs are higher |
+| Cache | **No** | No test | Nothing is ever stored in it yet |
+| TensorRT-LLM, MLC-LLM, Colibri | **No** | No test | They only estimate |
+
+Last checked: 2026-12-23.
+
 ## Installation
 
 ```bash
