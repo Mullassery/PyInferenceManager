@@ -64,6 +64,9 @@ pub struct NodeResult {
     pub latency_ms: u64,
     pub engine_used: String,
     pub cache_hit: bool,
+    /// Why the node failed; `output` is empty when this is set.
+    #[serde(default)]
+    pub error: Option<String>,
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize)]
@@ -81,6 +84,10 @@ pub struct WorkloadResult {
     pub retry_attempts: u32,
     pub provider_used: Option<String>,
     pub created_at: DateTime<Utc>,
+    /// Set when the node that produces the final answer failed. `output`
+    /// is then empty rather than an error message posing as an answer.
+    #[serde(default)]
+    pub error: Option<String>,
 }
 
 impl WorkloadResult {
@@ -99,6 +106,7 @@ impl WorkloadResult {
             retry_attempts: 0,
             provider_used: None,
             created_at: Utc::now(),
+            error: None,
         }
     }
 
@@ -113,6 +121,11 @@ impl WorkloadResult {
             self.engines_used.push(result.engine_used.clone());
         }
         self.node_results.push(result);
+    }
+
+    /// True when the final answer was produced (no `error`).
+    pub fn succeeded(&self) -> bool {
+        self.error.is_none()
     }
 
     pub fn with_retry_attempts(mut self, attempts: u32) -> Self {
@@ -200,6 +213,7 @@ mod tests {
             latency_ms: 500,
             engine_used: "local_llm".to_string(),
             cache_hit: false,
+            error: None,
         });
 
         assert_eq!(result.total_tokens, 100);
@@ -214,6 +228,7 @@ mod tests {
             latency_ms: 10,
             engine_used: "cache_lookup".to_string(),
             cache_hit: true,
+            error: None,
         });
 
         assert_eq!(result.total_tokens, 100);

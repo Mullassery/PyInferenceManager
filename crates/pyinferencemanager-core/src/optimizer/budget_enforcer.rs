@@ -29,6 +29,30 @@ pub struct BudgetEnforcer {
     current_cost: Arc<parking_lot::Mutex<f32>>,
     request_count: Arc<AtomicU64>,
     alerts: Arc<parking_lot::Mutex<Vec<BudgetAlert>>>,
+    /// Cost and request slots held by calls that are in flight. Always
+    /// locked after `current_cost`, never before it.
+    reserved: Arc<parking_lot::Mutex<Reserved>>,
+}
+
+#[derive(Debug, Default)]
+struct Reserved {
+    cost_usd: f32,
+    requests: u64,
+}
+
+/// Budget held for one in-flight call by [`BudgetEnforcer::try_reserve`].
+/// Hand it back with [`BudgetEnforcer::settle`] once the call finishes.
+#[must_use = "a reservation holds budget until it is settled"]
+#[derive(Debug)]
+pub struct BudgetReservation {
+    cost_usd: f32,
+}
+
+impl BudgetReservation {
+    /// The amount held, in USD.
+    pub fn cost_usd(&self) -> f32 {
+        self.cost_usd
+    }
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize)]
@@ -59,6 +83,67 @@ impl BudgetEnforcer {
             current_cost: Arc::new(parking_lot::Mutex::new(0.0)),
             request_count: Arc::new(AtomicU64::new(0)),
             alerts: Arc::new(parking_lot::Mutex::new(Vec::new())),
+            reserved: Arc::new(parking_lot::Mutex::new(Reserved::default())),
+        }
+    }
+
+    /// Hold `estimated_cost_usd` (an upper bound for one call) and one
+    /// request slot, or refuse if spent + held + this estimate would pass
+    /// the hard limit. The check and the hold happen under one lock, so
+    /// concurrent callers cannot all pass a check that only one of them
+    /// fits under.
+    pub fn try_reserve(&self, estimated_cost_usd: f32) -> Result<BudgetReservation, String> {
+        let estimate = if estimated_cost_usd.is_finite() {
+            estimated_cost_usd.max(0.0)
+        } else {
+            f32::MAX
+        };
+        let current = self.current_cost.lock();
+        let mut reserved = self.reserved.lock();
+        if self.config.enforce_hard_limit {
+            let requests = self.request_count.load(Ordering::Relaxed) + reserved.requests;
+            if requests >= self.config.max_requests as u64 {
+                return Err(format!(
+                    "Request limit reached: {} of {} requests used or in flight",
+                    requests, self.config.max_requests
+                ));
+            }
+            let committed = *current + reserved.cost_usd;
+            if committed + estimate > self.config.max_cost_usd {
+                return Err(format!(
+                    "Budget limit: ${:.4} spent or in flight + up to ${:.4} for this call exceeds ${:.4}",
+                    committed, estimate, self.config.max_cost_usd
+                ));
+            }
+        }
+        reserved.cost_usd += estimate;
+        reserved.requests += 1;
+        Ok(BudgetReservation { cost_usd: estimate })
+    }
+
+    /// Release a reservation and, when the call was billed, record its
+    /// actual cost (`None` for a call that failed without being billed).
+    /// The release and the charge happen under the same lock, so no other
+    /// caller sees the budget with neither applied.
+    pub fn settle(
+        &self,
+        reservation: BudgetReservation,
+        actual_cost_usd: Option<f32>,
+    ) -> Result<(), String> {
+        let total = {
+            let mut current = self.current_cost.lock();
+            let mut reserved = self.reserved.lock();
+            reserved.cost_usd = (reserved.cost_usd - reservation.cost_usd).max(0.0);
+            reserved.requests = reserved.requests.saturating_sub(1);
+            actual_cost_usd.map(|cost| {
+                *current += cost.max(0.0);
+                self.request_count.fetch_add(1, Ordering::Relaxed);
+                *current
+            })
+        };
+        match total {
+            Some(total) => self.check_limits(total),
+            None => Ok(()),
         }
     }
 
@@ -76,6 +161,15 @@ impl BudgetEnforcer {
             *current
         };
 
+        self.check_limits(current_value)?;
+        self.request_count.fetch_add(1, Ordering::Relaxed);
+        Ok(())
+    }
+
+    /// Raise the hard-limit or threshold alert for a new running total.
+    /// Must be called without holding `current_cost` (add_alert takes no
+    /// lock on it today, but the old code deadlocked exactly this way).
+    fn check_limits(&self, current_value: f32) -> Result<(), String> {
         let percent_used = (current_value / self.config.max_cost_usd) * 100.0;
 
         // Check hard limit
@@ -96,17 +190,17 @@ impl BudgetEnforcer {
             );
             self.add_alert("budget_warning".to_string(), msg, current_value);
         }
-
-        self.request_count.fetch_add(1, Ordering::Relaxed);
         Ok(())
     }
 
     pub fn can_execute(&self) -> bool {
-        let current = *self.current_cost.lock();
-        let requests = self.request_count.load(Ordering::Relaxed);
+        let current = self.current_cost.lock();
+        let reserved = self.reserved.lock();
+        let requests = self.request_count.load(Ordering::Relaxed) + reserved.requests;
 
         !self.config.enforce_hard_limit
-            || (current < self.config.max_cost_usd && requests < self.config.max_requests as u64)
+            || (*current + reserved.cost_usd < self.config.max_cost_usd
+                && requests < self.config.max_requests as u64)
     }
 
     pub fn get_status(&self) -> BudgetStatus {
@@ -154,6 +248,55 @@ impl BudgetEnforcer {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn concurrent_reservations_cannot_overcommit_the_budget() {
+        let enforcer = BudgetEnforcer::new(BudgetConfig {
+            max_cost_usd: 1.0,
+            ..Default::default()
+        });
+        let granted = std::sync::atomic::AtomicUsize::new(0);
+        let reservations = parking_lot::Mutex::new(Vec::new());
+        std::thread::scope(|scope| {
+            for _ in 0..16 {
+                scope.spawn(|| {
+                    if let Ok(r) = enforcer.try_reserve(0.3) {
+                        granted.fetch_add(1, Ordering::SeqCst);
+                        reservations.lock().push(r);
+                    }
+                });
+            }
+        });
+        // 3 x 0.3 fits under 1.0; a 4th would not.
+        assert_eq!(granted.load(Ordering::SeqCst), 3);
+        assert!(!enforcer.can_execute() || enforcer.try_reserve(0.3).is_err());
+        for r in reservations.into_inner() {
+            enforcer.settle(r, Some(0.1)).unwrap();
+        }
+        let status = enforcer.get_status();
+        assert!((status.current_cost_usd - 0.3).abs() < 1e-6);
+        assert_eq!(status.current_requests, 3);
+        // Released budget is available again.
+        let r = enforcer.try_reserve(0.6).unwrap();
+        enforcer.settle(r, None).unwrap();
+        assert_eq!(enforcer.get_status().current_requests, 3);
+    }
+
+    #[test]
+    fn reservations_count_against_the_request_limit() {
+        let enforcer = BudgetEnforcer::new(BudgetConfig {
+            max_requests: 2,
+            ..Default::default()
+        });
+        let a = enforcer.try_reserve(0.0).unwrap();
+        let b = enforcer.try_reserve(0.0).unwrap();
+        assert!(enforcer.try_reserve(0.0).is_err());
+        enforcer.settle(a, None).unwrap();
+        enforcer.settle(b, Some(0.0)).unwrap();
+        let c = enforcer.try_reserve(0.0).unwrap();
+        enforcer.settle(c, Some(0.0)).unwrap();
+        assert!(enforcer.try_reserve(0.0).is_err());
+    }
 
     /// Regression test for a self-deadlock: record_cost() used to call
     /// add_alert() while still holding current_cost's lock, and add_alert()

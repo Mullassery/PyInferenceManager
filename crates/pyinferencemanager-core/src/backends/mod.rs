@@ -92,6 +92,9 @@ pub struct InferenceRequest {
 pub struct InferenceResult {
     pub output: String,
     pub tokens_used: u32,
+    /// Prompt tokens billed by the provider (0 if it did not report them).
+    #[serde(default)]
+    pub input_tokens: u32,
     pub latency_ms: u64,
 }
 

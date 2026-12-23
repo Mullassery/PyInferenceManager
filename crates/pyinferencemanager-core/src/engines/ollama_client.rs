@@ -8,6 +8,9 @@ pub struct GenerateResponse {
     // deserialize with 0 than fail the whole response.
     #[serde(default)]
     pub eval_count: u32,
+    /// Tokens in the evaluated prompt.
+    #[serde(default)]
+    pub prompt_eval_count: u32,
     // Real field name is `eval_duration` (nanoseconds) — this used to be
     // named `eval_duration_ns`, which doesn't exist in Ollama's actual
     // /api/generate response body. Since the field had no default, serde
@@ -178,6 +181,7 @@ mod tests {
         let resp = GenerateResponse {
             response: "test".to_string(),
             eval_count: 42,
+            prompt_eval_count: 7,
             eval_duration_ns: 1000,
         };
 

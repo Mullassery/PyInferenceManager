@@ -286,9 +286,10 @@ impl PyOrchestrator {
     /// `run()`. Results are returned in the same order as `prompts`.
     ///
     /// This is real concurrent execution (in-flight provider HTTP calls
-    /// overlap), not a sequential loop. Backend failures still degrade to a
-    /// result whose `output` explains the failure, matching `run()`;
-    /// orchestration errors raise `RuntimeError` with the failing index.
+    /// overlap), not a sequential loop. A backend failure gives a result
+    /// whose `error` explains it (and whose `output` is empty), matching
+    /// `run()`; orchestration errors raise `RuntimeError` with the failing
+    /// index.
     #[pyo3(signature = (prompts, task="question_answering", privacy="low", max_concurrency=4))]
     pub fn run_concurrent(
         &self,
@@ -628,6 +629,18 @@ impl PyWorkloadResult {
         self.inner.cache_hits
     }
 
+    /// Why the run failed, or None when it produced an answer.
+    #[getter]
+    pub fn error(&self) -> Option<String> {
+        self.inner.error.clone()
+    }
+
+    /// True when the run produced an answer (`error` is None).
+    #[getter]
+    pub fn succeeded(&self) -> bool {
+        self.inner.succeeded()
+    }
+
     pub fn to_dict(&self, py: Python) -> PyResult<Py<PyAny>> {
         let dict = pyo3::types::PyDict::new(py);
         dict.set_item("output", &self.inner.output)?;
@@ -636,6 +649,8 @@ impl PyWorkloadResult {
         dict.set_item("total_latency_ms", self.inner.total_latency_ms)?;
         dict.set_item("engines_used", &self.inner.engines_used)?;
         dict.set_item("cache_hits", self.inner.cache_hits)?;
+        dict.set_item("error", &self.inner.error)?;
+        dict.set_item("succeeded", self.inner.succeeded())?;
         Ok(dict.into())
     }
 }
