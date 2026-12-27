@@ -130,6 +130,7 @@ impl Default for OpenRouterClient {
 #[cfg(test)]
 mod tests {
     use super::*;
+    use serial_test::serial;
 
     #[test]
     fn test_openrouter_client_new() {
@@ -138,7 +139,9 @@ mod tests {
         assert_eq!(client.model, "openrouter/auto");
     }
 
+    // Reads the variable the mock-server test below sets, so they take turns.
     #[test]
+    #[serial]
     fn test_openrouter_base_url_default() {
         assert_eq!(OpenRouterClient::base_url(), "https://openrouter.ai/api/v1");
     }
@@ -150,7 +153,6 @@ mod tests {
         assert!(result.is_err());
     }
 
-    use serial_test::serial;
     use wiremock::matchers::{header, method, path};
     use wiremock::{Mock, MockServer, ResponseTemplate};
 
