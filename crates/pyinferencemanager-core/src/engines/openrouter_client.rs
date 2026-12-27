@@ -113,9 +113,16 @@ impl OpenRouterClient {
             .unwrap_or("unknown")
             .to_string();
 
+        let input_tokens = json
+            .get("usage")
+            .and_then(|u| u.get("prompt_tokens"))
+            .and_then(|t| t.as_u64())
+            .unwrap_or(0) as u32;
+
         Ok(OpenAIResponse {
             text: content.to_string(),
             tokens_used,
+            input_tokens,
             finish_reason,
         })
     }

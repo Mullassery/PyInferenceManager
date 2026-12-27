@@ -24,6 +24,7 @@ impl RuntimeBackend for OpenAiBackend {
         Ok(InferenceResult {
             output: response.text,
             tokens_used: response.tokens_used,
+            input_tokens: response.input_tokens,
             latency_ms,
         })
     }

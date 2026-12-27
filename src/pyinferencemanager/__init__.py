@@ -113,9 +113,10 @@ class Orchestrator:
 
         Returns:
             List of WorkloadResult objects in the same order as ``prompts``.
-            Backend failures still degrade to a result whose ``output``
-            explains the failure (matching ``run()``); orchestration errors
-            raise RuntimeError identifying the failing item index.
+            A backend failure gives a result whose ``error`` explains it and
+            whose ``succeeded`` is False (``output`` is then empty), matching
+            ``run()``; orchestration errors raise RuntimeError identifying
+            the failing item index.
         """
         return self._orchestrator.run_concurrent(
             prompts=list(prompts),

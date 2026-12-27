@@ -156,8 +156,11 @@ def test_run_concurrent_surfaces_provider_errors_per_item(mock_anthropic):
 
     assert len(results) == 3
     assert results[0].output == f"echo:{prompts[0]}"
-    assert "cloud inference unavailable" in results[1].output
-    assert "HTTP 400" in results[1].output
+    assert results[0].succeeded and results[0].error is None
+    assert not results[1].succeeded
+    assert "cloud inference unavailable" in results[1].error
+    assert "HTTP 400" in results[1].error
+    assert results[1].output == ""
     assert results[2].output == f"echo:{prompts[2]}"
 
 

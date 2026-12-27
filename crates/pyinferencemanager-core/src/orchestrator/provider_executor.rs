@@ -16,7 +16,10 @@ pub struct ProviderExecutionRequest {
 #[derive(Debug, Clone)]
 pub struct ProviderExecutionResult {
     pub output: String,
+    /// Output (completion) tokens.
     pub tokens_used: u32,
+    /// Prompt tokens billed by the provider (0 if it did not report them).
+    pub input_tokens: u32,
     pub provider_name: String,
 }
 
@@ -53,6 +56,7 @@ impl ProviderExecutor {
         Ok(ProviderExecutionResult {
             output: result.output,
             tokens_used: result.tokens_used,
+            input_tokens: result.input_tokens,
             provider_name: format!("{}:{}", kind.as_str(), model),
         })
     }
@@ -147,6 +151,7 @@ mod tests {
         let result = ProviderExecutionResult {
             output: "Response".to_string(),
             tokens_used: 50,
+            input_tokens: 0,
             provider_name: "anthropic:claude-haiku-4-5".to_string(),
         };
 

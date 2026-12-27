@@ -4,6 +4,9 @@ use serde::{Deserialize, Serialize};
 pub struct CloudResponse {
     pub text: String,
     pub tokens_used: u32,
+    /// Prompt (input) tokens the provider billed; 0 when it did not report them.
+    #[serde(default)]
+    pub input_tokens: u32,
     pub stop_reason: String,
 }
 
@@ -116,9 +119,16 @@ impl CloudClient {
             .unwrap_or("unknown")
             .to_string();
 
+        let input_tokens = json
+            .get("usage")
+            .and_then(|u| u.get("input_tokens"))
+            .and_then(|t| t.as_u64())
+            .unwrap_or(0) as u32;
+
         Ok(CloudResponse {
             text: content.to_string(),
             tokens_used: output_tokens,
+            input_tokens,
             stop_reason,
         })
     }
@@ -151,6 +161,7 @@ mod tests {
         let resp = CloudResponse {
             text: "Hello".to_string(),
             tokens_used: 10,
+            input_tokens: 0,
             stop_reason: "end_turn".to_string(),
         };
 

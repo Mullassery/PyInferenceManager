@@ -4,6 +4,9 @@ use serde::{Deserialize, Serialize};
 pub struct OpenAIResponse {
     pub text: String,
     pub tokens_used: u32,
+    /// Prompt (input) tokens the provider billed; 0 when it did not report them.
+    #[serde(default)]
+    pub input_tokens: u32,
     pub finish_reason: String,
 }
 
@@ -116,9 +119,16 @@ impl OpenAIClient {
             .unwrap_or("unknown")
             .to_string();
 
+        let input_tokens = json
+            .get("usage")
+            .and_then(|u| u.get("prompt_tokens"))
+            .and_then(|t| t.as_u64())
+            .unwrap_or(0) as u32;
+
         Ok(OpenAIResponse {
             text: content.to_string(),
             tokens_used,
+            input_tokens,
             finish_reason,
         })
     }
@@ -146,6 +156,7 @@ mod tests {
         let resp = OpenAIResponse {
             text: "Hello".to_string(),
             tokens_used: 20,
+            input_tokens: 0,
             finish_reason: "stop".to_string(),
         };
 
