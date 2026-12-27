@@ -528,6 +528,8 @@ impl PyOrchestrator {
 
             Python::attach(|py| {
                 let dict = PyDict::new(py);
+                // Latency, cost and success are random draws, not measurements.
+                dict.set_item("simulated", true)?;
                 dict.set_item("total_requests", result.total_requests)?;
                 dict.set_item("successful_requests", result.successful_requests)?;
                 dict.set_item("failed_requests", result.failed_requests)?;

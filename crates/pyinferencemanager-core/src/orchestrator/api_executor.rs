@@ -1,3 +1,4 @@
+use super::provider_executor::{ProviderExecutionRequest, ProviderExecutor};
 use crate::error_classifier::ErrorClassifier;
 use crate::types::CloudProvider;
 use crate::Result;
@@ -169,31 +170,13 @@ impl ApiExecutor {
     }
 
     async fn execute_internal(&self, request: &ApiExecutionRequest) -> Result<(String, u32)> {
-        // This will be implemented to call real provider APIs
-        // For now, simulate execution
-        let _api_key = match &request.provider {
-            CloudProvider::Anthropic { .. } => std::env::var("ANTHROPIC_API_KEY")
-                .map_err(|_| crate::Error::CloudError("ANTHROPIC_API_KEY not set".to_string()))?,
-            CloudProvider::OpenAI { .. } => std::env::var("OPENAI_API_KEY")
-                .map_err(|_| crate::Error::CloudError("OPENAI_API_KEY not set".to_string()))?,
-            CloudProvider::Gemini { .. } => std::env::var("GEMINI_API_KEY")
-                .or_else(|_| std::env::var("GOOGLE_API_KEY"))
-                .map_err(|_| {
-                    crate::Error::CloudError(
-                        "GEMINI_API_KEY (or GOOGLE_API_KEY) not set".to_string(),
-                    )
-                })?,
-            CloudProvider::OpenRouter { .. } => std::env::var("OPENROUTER_API_KEY")
-                .map_err(|_| crate::Error::CloudError("OPENROUTER_API_KEY not set".to_string()))?,
-        };
-
-        // Simulate API call
-        tokio::time::sleep(Duration::from_millis(50)).await;
-
-        Ok((
-            format!("Response to: {}", request.prompt),
-            (request.prompt.len() / 4) as u32,
-        ))
+        let result = ProviderExecutor::execute(ProviderExecutionRequest {
+            provider: request.provider.clone(),
+            prompt: request.prompt.clone(),
+            max_tokens: request.max_tokens,
+        })
+        .await?;
+        Ok((result.output, result.tokens_used))
     }
 
     fn is_error_retryable(&self, error: &crate::Error) -> bool {

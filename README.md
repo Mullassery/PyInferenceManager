@@ -76,7 +76,7 @@ list.
 
 ## Project status
 
-**Beta.** Version 1.3.0. Core routing, budget enforcement, retry, caching, and the 5 live
+**Beta.** Version 1.3.3. Core routing, budget enforcement, retry, caching, and the 6 live
 backends are real and tested; the three stub backends and the lint warnings
 below are honest gaps. See [`docs/internal/ROADMAP_HONEST.md`](docs/internal/ROADMAP_HONEST.md) for the full, unhedged
 status. Changes are tracked in [CHANGELOG.md](CHANGELOG.md).
