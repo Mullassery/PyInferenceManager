@@ -77,7 +77,7 @@ list.
 ## Project status
 
 **Beta.** Version 1.3.0. Core routing, budget enforcement, retry, caching, and the 5 live
-backends are real and tested; the three stub backends and the pre-existing lint/format debt
+backends are real and tested; the three stub backends and the lint warnings
 below are honest gaps. See [`docs/internal/ROADMAP_HONEST.md`](docs/internal/ROADMAP_HONEST.md) for the full, unhedged
 status. Changes are tracked in [CHANGELOG.md](CHANGELOG.md).
 
@@ -322,10 +322,9 @@ spend caps, and retry/health tracking as first-class, tested behavior.
   locally with no root cause found, the assertion now tolerates 3 or 4 calls while still
   asserting the property that matters (the breaker intervenes well before the configured
   `max_attempts=5`).
-- `cargo clippy --workspace --all-targets` does not currently compile (3 pre-existing hard
-  errors in test code, masked by `continue-on-error: true` in CI) and `cargo fmt --check`
-  fails on 9 pre-existing files. See [docs/internal/ROADMAP_HONEST.md](docs/internal/ROADMAP_HONEST.md) for exact
-  file:line locations and the full technical-debt list.
+- `cargo clippy --workspace --all-targets` runs without errors but still gives 68 warnings
+  (checked 2026-12-27 with Rust 1.101). See
+  [docs/internal/ROADMAP_HONEST.md](docs/internal/ROADMAP_HONEST.md) for the technical-debt list.
 
 ## Known issues and deferred work
 
