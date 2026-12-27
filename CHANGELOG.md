@@ -30,6 +30,9 @@ All notable changes to PyInferenceManager are documented in this file, in
   the existing `CloudProvider`/`BackendKind` dispatch.
 
 ### Fixed
+- The Rust `ApiExecutor` calls the real provider. It used to wait 50 ms and return
+  "Response to: <prompt>" as a success.
+- `run_load_test()` results include `"simulated": True`.
 - `fallback_routing` now actually tries `fallback_models` in order (primary first) and reports `used_model`/`attempted_models`, instead of accepting the list and ignoring it.
 
 ## [1.3.3] - 2026-10-23
